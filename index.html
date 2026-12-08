@@ -969,5 +969,63 @@ img{height:auto;}
 
 })();
 </script>
+<script>
+/* Keeps the contact details on this page in step with Admin Settings on the student portal.
+   Change them once in Settings and this page follows. If the portal can't be reached, the
+   details already written on this page are simply left as they are. */
+(function () {
+  var API = 'https://zypha-tech-hub-backend-luy7.vercel.app/api/public/company';
+  var KNOWN = {
+    email: ['zyphatechub@gmail.com', 'zyphatechubs@gmail.com'],
+    phone: ['09167918441'],
+    whatsapp: ['0903794765'],
+    address: ['Shop NO. B14 New Saye Plaza, Dei-Dei, Bwari, Abuja, Nigeria.', 'Behind New Saye Plaza, Dei-Dei, Bwari, Abuja, Nigeria.']
+  };
+  function intl(n) {
+    n = String(n).replace(/\D/g, '');
+    if (n.charAt(0) === '0') { n = '234' + n.slice(1); }
+    return n;
+  }
+  function apply(c) {
+    var good = {
+      email: typeof c.email === 'string' && /^[^\s@<>"']+@[^\s@<>"']+\.[^\s@<>"']+$/.test(c.email),
+      phone: typeof c.phone === 'string' && intl(c.phone).length >= 10 && intl(c.phone).length <= 15,
+      whatsapp: typeof c.whatsapp === 'string' && intl(c.whatsapp).length >= 10 && intl(c.whatsapp).length <= 15,
+      address: typeof c.address === 'string' && c.address.length >= 5 && c.address.length <= 200
+    };
+    var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null);
+    var nodes = [], n;
+    while ((n = walker.nextNode())) {
+      var tag = n.parentNode && n.parentNode.nodeName;
+      if (tag !== 'SCRIPT' && tag !== 'STYLE' && tag !== 'NOSCRIPT') { nodes.push(n); }
+    }
+    nodes.forEach(function (node) {
+      var t = node.nodeValue, before = t;
+      Object.keys(KNOWN).forEach(function (k) {
+        if (!good[k]) { return; }
+        KNOWN[k].forEach(function (old) {
+          if (t.indexOf(old) > -1) { t = t.split(old).join(c[k]); }
+        });
+      });
+      if (t !== before) { node.nodeValue = t; }
+    });
+    var links = document.querySelectorAll('a[href]');
+    for (var i = 0; i < links.length; i++) {
+      var h = links[i].getAttribute('href') || '';
+      var q = h.indexOf('?') > -1 ? h.slice(h.indexOf('?')) : '';
+      if (good.email && h.indexOf('mailto:') === 0) { links[i].setAttribute('href', 'mailto:' + c.email); }
+      else if (good.phone && h.indexOf('tel:') === 0) { links[i].setAttribute('href', 'tel:+' + intl(c.phone)); }
+      else if (good.whatsapp && h.indexOf('wa.me/') > -1) { links[i].setAttribute('href', 'https://wa.me/' + intl(c.whatsapp) + q); }
+    }
+  }
+  try {
+    fetch(API, { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (c) { if (c && typeof c === 'object') { apply(c); } })
+      .catch(function () {});
+  } catch (e) {}
+})();
+</script>
+
 </body>
 </html>
